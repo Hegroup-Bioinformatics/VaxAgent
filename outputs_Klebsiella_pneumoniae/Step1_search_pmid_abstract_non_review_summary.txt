@@ -1,0 +1,12 @@
+Search query: klebsiella pneumoniae vaccine
+Search date: 2026-12-07 18:54:51 EST
+Total PubMed search results before download: 880
+PubMed IDs returned by this search request: 880
+Review articles excluded from non-review CSV: 124
+Articles without abstracts excluded from non-review CSV: 32
+Abstract-available non-review articles downloaded: 724
+Recent review articles within 10 years: 93
+Review articles older than 10 years excluded: 31
+Abstract-only CSV: Step1_search_pmid_abstract_non_review.csv
+Recent review CSV: Step1_search_pmid_recent_review_10y.csv
+Output folder: outputs_Klebsiella_pneumoniae

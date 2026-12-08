@@ -1,0 +1,4 @@
+Total processed: 8958
+Yes: 2284
+No: 5482
+Not sure: 1192

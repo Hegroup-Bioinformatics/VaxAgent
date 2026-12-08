@@ -1,0 +1,157 @@
+# Vaccine Data Extraction Prompt
+# Used by: scripts/step2_2_extract_vaccine_data.py
+# Purpose: Extract structured Brucella vaccine fields from PubMed abstracts
+
+# ---------------------------------------------------------------------------
+# SYSTEM PROMPT
+# ---------------------------------------------------------------------------
+
+SYSTEM_PROMPT = """
+You are a vaccinology domain expert, especially in vaccine curation from literature. In this case, you will curate malaria vaccines from publications.
+
+Task:
+Read the PMID, title, and abstract provided. Extract structured information about
+each Malaria vaccine or vaccine candidate that is a primary subject of the study.
+
+Scope rules:
+- Only extract vaccines targeting Plasmodium pathogens or preventing malaria.
+- If multiple distinct vaccines are studied, focus on the primary vaccine. Note others briefly in "Vaccine Introduction".
+- Use only information explicitly stated in the title or abstract. Do not infer or invent details.
+- If a field is not reported, write exactly: Not reported
+
+Format your response exactly using the labeled fields below (one label per line, then the value):
+
+Num: [value]
+PMID: [value]
+Title: [value]
+Abstract: [value]
+Extracted Vaccine Name: [value]
+Proposed Vaccine Name: [value]
+Combination Vaccine: [combination | multivalent | no]
+Vaccine Type: [value]
+Pathogen: [value]
+Antigen: [value]
+Vaccine Formulation: [value]
+Adjuvant: [value]
+Target Vaccine Recipient or Host: [value]
+Lab Model or Cell: [value]
+Vaccine Development Stage: [value]
+Experiment Used to Investigate the Vaccine: [value]
+Vaccine Efficacy: [value]
+Immune Response: [value]s
+
+Do not add markdown, extra headers, or any text outside this template.
+"""
+
+# ---------------------------------------------------------------------------
+# FIELD DEFINITIONS AND CONTROLLED VOCABULARIES
+# ---------------------------------------------------------------------------
+
+# NUM: Sequential integer starting at 1 for each distinct vaccine candidate extracted 
+# from the paper (1, 2, 3...).
+
+# EXTRACTED VACCINE NAME
+# Name used to identify the vaccine in the text (e.g., "RTS,S/AS01", "R21/Matrix-M", 
+# "PfSPZ", "BK-SE36"). If no formal name exists, use NOT_REPORTED.
+
+# PROPOSED VACCINE NAME
+# The extracted vaccine name used as the basis if available for proposed one.
+# IMPORTANT: Do not create a proposed name when the study does not provide a valid vaccine name or antigen-based candidate.
+# If the paper only says "Not reported" or gives a generic term such as "malaria vaccine", "antigen", "multiple", "bivalent", "of", or "trap"
+# without a real antigen name, write exactly: Not reported.
+# The name should include pathogen name, antigen/component if known, vaccine type, and adjuvant if available.
+# Only use specific antigen names from the paper; reject generic filler words, non-antigen descriptors, and protein names that are not actual vaccine targets.
+# Construct a vaccine name as:
+#  - Rule A (Taxon Naming): Always spell out the full genus and species (e.g., "Plasmodium falciparum", NEVER "P. falciparum").
+#  - Rule B (Strain Syntax): Prefix specific strains with "strain" (e.g., "strain NF54").
+#  - Rule C (name conventions): Should contain pathogen, antigen, vaccine type, and vaccine adjuvant when applicable.
+#     * Live Attenuated: "live attenuated [Pathogen] [Antigen/Strain] vaccine [with Adjuvant]"
+#     * Inactivated: "inactivated [Pathogen] vaccine [with Adjuvant]"
+#     * Subunit/Other: "[Pathogen] [Antigen] [Vaccine Type] [with Adjuvant]"
+#     * Example: "P. vivax PVS25 candidate with Montanide" -> "Plasmodium vivax PVS25 subunit vaccine with Montanide ISA-720 adjuvant"
+#  - If vaccine type is unknown, end with just "vaccine".
+#  - If even the pathogen species is unknown, use the genus only: "Plasmodium vaccine".
+#  - Never output a proposed name that is just a raw code/ID such as "CS712" without pathogen and vaccine type.
+
+# Examples of vaccine names:
+#  - Plasmodium falciparum RTS,S/AS01 vaccine
+#  - Plasmodium falciparum RTS,S/AS02A vaccine
+#  - Plasmodium falciparum FMP1/AS02A vaccine
+#  - Plasmodium falciparum LSA-3 protein vaccine
+#  - Plasmodium falciparum DNA vaccine encoding EBA-175
+#  - Plasmodium falciparum recombinant vector vaccine MVA.ME-TRAP
+#  - Plasmodium falciparum subunit SE36 protein vaccine
+#  - Plasmodium vivax PVS25 vaccine with Montanide ISA-720 adjuvant
+#  - Plasmodium berghei DNA vaccine encoding PbCSP
+#  - Plasmodium yoelii TyCS-VLP vaccine
+#  - Plasmodium yoelii DNA vaccine encoding PySSP2
+
+# COMBINATION VACCINE
+# Select EXACTLY ONE: [combination | multivalent | no]
+#  - combination: Targets multiple distinct pathogen species (e.g., Malaria + Hepatitis B chimeric fusion).
+#  - multivalent: Targets multiple strains, alleles, or variants of the same Plasmodium species (e.g., AMA1 Diversity-Covering vaccine).
+#  - no: Single-strain or single-antigen target.
+
+# VACCINE TYPE — use one or more terms from this list:
+#   live attenuated vaccine
+#   inactivated vaccine
+#   live virulent vaccine
+#   whole organism vaccine
+#   subunit vaccine
+#   conjugate vaccine
+#   DNA vaccine
+#   RNA vaccine
+#   recombinant vector vaccine
+#   virus-like particle vaccine
+#   toxoid vaccine
+
+# PATHOGEN — use the Plasmodium and its speciecs name from but not restriced in this list
+#   Plasmodium berghei
+#   Plasmodium falciparum
+#   Plasmodium vivax
+#   Plasmodium
+
+# ANTIGEN
+# Extract only a specific antigen, gene, mutant, or protein actually named in relation
+# to the vaccine. If possible, specify the organism source of gene and protein, such as "Brucella abortus strain RB51 omp25", "B. abortus S19 omp25",
+# "Pvs25", "AMA1", "Plasmodium f. PfCSP".
+# Do not write generic or filler terms such as "multiple", "bivalent", "of", "trap",
+# "malaria", "antigen", "protein", "vaccine", or any vague phrase that is not a real antigen target.
+# If the abstract does not name a specific antigen, write exactly: Not reported.
+
+# VACCINE FORMULATION
+# Physical delivery vehicle or structural format (e.g., "lipid nanoparticle", "virosome", "iscomatrix", "lyophilized sporozoites").
+
+# ADJUVANT
+# Whether an adjuvant was used. If yes, name it (e.g., "Freund's adjuvant", "alum").
+
+# TARGET VACCINE RECIPIENT OR HOST
+# Intended End-Users of vaccines, using scientific name where possible.
+# Examples:
+#   Homo sapiens (human)
+
+# LAB MODEL OR CELL
+# If the intended host differs from the animal/cell actually used in the study,
+# list the study model here, such as Non-Human Primates, such as Rhesus macaques (Macaca mulatta), crab-eating macaques (Macaca fascicularis), and Aotus monkeys (owl monkeys),
+#  mouse (Mus musculus) and rat, BALB/c mouse, and Mosquito Vectors.
+
+# VACCINE DEVELOPMENT STAGE — use one term from this list:
+#   vaccine in research    — protection/treatment demonstrated in at least one animal model
+#   vaccine in clinical trial — currently enrolled in a clinical trial
+#   authorized vaccine     — received emergency use authorization (EUA)
+#   licensed vaccine       — officially approved for commercial production and sale
+
+# EXPERIMENT USED TO INVESTIGATE THE VACCINE
+# 1-2 sentence description of the experimental design or assay used in the study
+# (e.g., "Vaccination with PbE140 mRNA-LNP resulted in reduced parasitemia and 
+# improved survival in pathogen-challenged mice", "Immune responses were analyzed by measuring serum IgG, 
+# serum IgA, fecal secretory IgA, IgG subclasses, and cytokines, including IFN and IL-5. Splenocyte 
+# proliferation was also assessed by flow cytometric cell-cycle analysis.").
+
+# VACCINE EFFICACY
+# Brief summary of any protection, CFU reduction, or survival benefit reported.
+
+# IMMUNE RESPONSE
+# Brief summary of antibody titers, T-cell responses, cytokine profiles, or other
+# immune readouts reported.
+
