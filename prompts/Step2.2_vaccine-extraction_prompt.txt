@@ -113,7 +113,8 @@ Do not add markdown, extra headers, or any text outside this template.
 
 # ANTIGEN
 # Extract only a specific antigen, gene, mutant, or protein actually named in relation
-# to the vaccine (e.g., "CSP", "Pvs25", "AMA1", "PfCSP").
+# to the vaccine. If possible, specify the organism source of gene and protein, such as "Brucella abortus strain RB51 omp25", "B. abortus S19 omp25",
+# "Pvs25", "AMA1", "Plasmodium f. PfCSP".
 # Do not write generic or filler terms such as "multiple", "bivalent", "of", "trap",
 # "malaria", "antigen", "protein", "vaccine", or any vague phrase that is not a real antigen target.
 # If the abstract does not name a specific antigen, write exactly: Not reported.
